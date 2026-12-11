@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build a personalized learning path and track your skill development with HUMANOVA.">
+  <title>HUMANOVA · Skill development</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap navigation">
+      <a href="./" class="brand"><span aria-hidden="true">✳</span> HUMANOVA</a>
+      <nav aria-label="Main navigation"><a href="#assessment">Assessment</a><a href="#path">Learning path</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Personalized skill development</p>
+        <h1>Build skills with<br><em>purpose.</em></h1>
+        <p class="intro">Choose a goal, assess your current skills, and get a learning path that starts where you are.</p>
+        <a class="primary" href="#assessment">Start your assessment <span aria-hidden="true">↓</span></a>
+      </div>
+      <aside class="summary" aria-labelledby="progress-heading">
+        <p class="eyebrow">Your progress</p>
+        <h2 id="progress-heading">Learning path</h2>
+        <strong id="progress-percent">0%</strong>
+        <progress id="progress-bar" value="0" max="100" aria-label="Learning path completion"></progress>
+        <p id="progress-detail" aria-live="polite">Complete the assessment to create your path.</p>
+      </aside>
+    </section>
+    <section class="workspace" aria-label="Learning workspace">
+      <section class="panel" id="assessment">
+        <h2>Skill assessment</h2>
+        <p>Pick a goal and rate your confidence in each skill.</p>
+        <form id="assessment-form">
+          <label for="goal">Learning goal</label>
+          <select id="goal" name="goal">
+            <option value="data">Data literacy</option>
+            <option value="communication">Workplace communication</option>
+            <option value="projects">Project planning</option>
+          </select>
+          <fieldset>
+            <legend>Current confidence</legend>
+            <div id="ratings"></div>
+          </fieldset>
+          <button type="submit" class="primary">Build my learning path <span aria-hidden="true">→</span></button>
+          <p id="storage-status" role="status"></p>
+        </form>
+        <noscript>Enable JavaScript to build your learning path and track progress.</noscript>
+      </section>
+      <section class="panel" id="path" aria-labelledby="path-heading">
+        <h2 id="path-heading" tabindex="-1">Your learning path</h2>
+        <p id="path-description">Your recommended exercises will appear here after the assessment.</p>
+        <ol id="lessons"></ol>
+      </section>
+    </section>
+  </main>
+  <footer class="wrap">HUMANOVA <span>Progress is saved in this browser.</span></footer>
+</body>
+</html>
