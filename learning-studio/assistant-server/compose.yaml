@@ -1,0 +1,35 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      HAI_PASSWORD: ${HAI_PASSWORD:?Set HAI_PASSWORD in .env}
+      HAI_SECRET: ${HAI_SECRET:?Set HAI_SECRET in .env}
+      HAI_SECURE_COOKIE: '1'
+      HAI_MULTI_USER: ${HAI_MULTI_USER:-0}
+      HAI_USERS_DIR: /data/accounts
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      HAI_TUTOR_URL: ${HAI_TUTOR_URL:-}
+      HAI_TUTOR_MODEL: ${HAI_TUTOR_MODEL:-}
+      HAI_TUTOR_KEY: ${HAI_TUTOR_KEY:-}
+      HAI_TUTOR_ALLOW_HTTP: ${HAI_TUTOR_ALLOW_HTTP:-0}
+    volumes:
+      - hai_data:/data
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      HAI_DOMAIN: ${HAI_DOMAIN:?Set HAI_DOMAIN in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  hai_data:
+  caddy_data:
+  caddy_config:
