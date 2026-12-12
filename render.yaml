@@ -1,10 +1,11 @@
+# Free demo: local SQLite data is temporary; do not enter sensitive personal data.
 services:
   - type: web
     name: humanova
     runtime: docker
     rootDir: learning-studio/assistant-server
     branch: main
-    plan: starter
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: HAI_PASSWORD
@@ -14,8 +15,4 @@ services:
       - key: HAI_SECURE_COOKIE
         value: '1'
       - key: HAI_DB_PATH
-        value: /data/hai.db
-    disk:
-      name: hai-data
-      mountPath: /data
-      sizeGB: 1
+        value: /tmp/humanova.db
