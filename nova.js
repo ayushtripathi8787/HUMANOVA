@@ -1,6 +1,6 @@
 import {icon} from './icons.js';
 import {voiceControls} from './voice.js';
-import {guide, fileAnswer} from './guide.js';
+import {guide, fileAnswer} from './guide.js?v=2';
 import {generate, mode, loadDevice, connectCloud, disconnect, detectNative} from './intelligence.js';
 
 const $=selector=>document.querySelector(selector);
@@ -26,7 +26,7 @@ const key='humanova-nova-v1';
 const state={name:'',tasks:[],notes:[],chats:[],sound:false,language:'en-IN',voice:'',timer:null};
 const prompt=$('#prompt'), panel=$('#panel'), content=$('#content'), sendButton=$('#send');
 const thread=$('#thread'), log=$('#messages');
-let conversation, attachment, busy, localOnly=false, loadingModel=false, downloadProgress='';
+let conversation, attachment, busy, modelStart, localOnly=false, loadingModel=false, downloadProgress='';
 try {
   const saved=JSON.parse(localStorage.getItem(key));
   if (saved && ['tasks','notes','chats'].every(k=>Array.isArray(saved[k]))) Object.assign(state,saved);
@@ -194,7 +194,12 @@ async function send(text,context=conversation?.messages.at(-1)?.context) {
   const req=enter(text.trim()+(file?'\n📄 '+file.name:''));
   removeFile();
   try {
-    let answer=file?fileAnswer(file,text):guide(text.trim(),state,context,timerTools,mode()!=='Local guide');
+    let answer=file?fileAnswer(file,text):guide(text.trim(),state,context,timerTools,loadingModel || mode()!=='Local guide',conversation.messages.slice(0,-1));
+    if (!answer && loadingModel) {
+      $('.pending').textContent='Waiting for device AI…';
+      await modelStart;
+      if (req.signal.aborted) return;
+    }
     if (!answer) {
       let streamed='';
       const reply=await generate(conversation.messages,req.signal,chunk=>{
@@ -400,40 +405,57 @@ function select(label,options,prop) {
   select.onchange=()=>{state[prop]=select.value;save();};
   field.append(select);content.append(field);
 }
+async function startDevice() {
+  if (loadingModel) return modelStart;
+  loadingModel=true;
+  downloadProgress='Preparing device AI…';
+  if (panel.open && panel.dataset.page==='settings') openPanel('settings');
+  updateStatus();
+  let error='';
+  try {
+    modelStart=loadDevice(message=>{
+      downloadProgress=message;
+      if (panel.dataset.page==='settings' && loadingModel) $('#content p').textContent=message;
+    });
+    await modelStart;
+    state.restoreDevice=true;
+    save();
+  } catch {
+    if (loadingModel) error='The model could not start. Check available memory and network access, or connect Puter.';
+  } finally {
+    loadingModel=false;
+    updateStatus();
+    if (panel.open && panel.dataset.page==='settings') {
+      openPanel('settings');
+      if(error) $('#content p').textContent=error;
+    } else if(error) notice(error);
+  }
+}
+
+async function restoreEngine() {
+  await detectNative();
+  updateStatus();
+  if (!state.restoreDevice || loadingModel || !window.caches) return;
+  try {
+    const weights='https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/main/onnx/model_quantized.onnx';
+    const cached=await caches.match(weights);
+    if (cached?.ok && state.restoreDevice && mode()!=='Cloud AI') await startDevice();
+  } catch { /* Private browsing may disable the model cache. */ }
+}
+
 function settings() {
   content.append(element('h3','Conversation · '+mode()));
   const hint=element('p',loadingModel?downloadProgress:'The local guide handles tasks, memory, focus timers and short lessons. Enable a model for open-ended chat.');
   content.append(hint);
   const group=element('div',null,'split');
   if (loadingModel || ['Device AI','Cloud AI'].includes(mode())){
-    hint.textContent=loadingModel?downloadProgress:mode()==='Cloud AI'?'Puter receives recent chat messages when answering. Your account’s usage limits and charges apply.':'Qwen runs on this device. Your browser may cache the model files.';
+    hint.textContent=loadingModel?downloadProgress:mode()==='Cloud AI'?'Puter receives recent chat messages when answering. Your account’s usage limits and charges apply.':'Qwen runs on this device. NOVA can reuse the cached model on your next visit until you disconnect it.';
     const off=button(loadingModel?'Cancel download':'Disconnect model',()=>{
-      loadingModel=false;disconnect();updateStatus();openPanel('settings');
+      loadingModel=false;state.restoreDevice=false;disconnect();save();openPanel('settings');
     });
     group.append(off);
   } else {
-    const start=button('Enable device AI',async()=>{
-      loadingModel=true;
-      downloadProgress='Preparing device AI…';
-      openPanel('settings');
-      updateStatus();
-      let error='';
-      try {
-        await loadDevice(message=>{
-          downloadProgress=message;
-          if (panel.dataset.page==='settings'&&loadingModel) $('#content p').textContent=message;
-        });
-      } catch {
-        if (loadingModel) error='The model could not start. Check available memory and network access, or connect Puter.';
-      } finally {
-        loadingModel=false;
-        updateStatus();
-        if (panel.open && panel.dataset.page==='settings') {
-          openPanel('settings');
-          if(error) $('#content p').textContent=error;
-        } else if(error) notice(error);
-      }
-    });
+    const start=button('Enable device AI',startDevice);
     group.append(start);
     content.append(element('p','Device AI runs Qwen on your computer or phone. The first download is about 530 MB and requires enough free memory.'));
     content.append(group);
@@ -441,7 +463,7 @@ function settings() {
       cloud.disabled=true;
       start.disabled=true;
       try {
-        if (await connectCloud()) {updateStatus();if(panel.open)openPanel('settings');}
+        if (await connectCloud()) {state.restoreDevice=false;save();if(panel.open)openPanel('settings');}
         else {cloud.textContent='Sign in with Puter';hint.textContent='Select Sign in with Puter to open the account window.';}
       } catch {hint.textContent='Puter couldn’t connect. Allow pop-ups and check your connection.';}
       finally {cloud.disabled=false;start.disabled=false;}
@@ -468,6 +490,6 @@ function openPanel(page) {
 }
 voice.update();
 updateStatus();
-detectNative().then(updateStatus);
+restoreEngine();
 if(localOnly) notice('Browser storage is unavailable. Changes will last for this tab only.');
 window.speechSynthesis?.getVoices();

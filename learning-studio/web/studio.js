@@ -1,5 +1,17 @@
 const browserStorage = document.documentElement.dataset.storage === 'browser';
-const currentRoute = () => browserStorage ? location.hash.slice(1) || '/' : location.pathname + location.search;
+function currentRoute() {
+  if (!browserStorage) return location.pathname+location.search;
+  return location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
+}
+// A copied link or a new tab needs the same static entry point as an ordinary click.
+function studioLinks(scope) {
+  if (!browserStorage) return;
+  for (const link of scope.querySelectorAll('a[href^="/"]:not([data-exit])')) {
+    if (link.origin!==location.origin || link.target) continue;
+    link.dataset.route=link.pathname+link.search;
+    link.href='#'+link.dataset.route;
+  }
+}
 const pathOnly = () => currentRoute().split('?')[0];
 function pushRoute(url) {
   if (url !== currentRoute()) history.pushState({}, '', browserStorage ? '#' + url : url);
@@ -32,13 +44,14 @@ function rpc(data){
  if(!worker){worker=new Worker(browserStorage ? 'studio-worker.js' : '/engine.js');worker.onmessage=({data:r})=>{const cb=pending.get(r.id);if(!cb)return;pending.delete(r.id);r.error?cb.reject(Error(r.error)):cb.resolve(r);};worker.onerror=()=>{for(const cb of pending.values())cb.reject(Error('The learning engine could not load. Reload this page to try again.'));pending.clear();worker.terminate();worker=null;};}
  return new Promise((resolve,reject)=>{const id=++serial;pending.set(id,{resolve,reject});worker.postMessage({...data,id});});
 }
-function stats(s){if(!s)return;for(const b of all('#concepts button'))b.textContent=s.lessons.some(row=>row[1]===b.dataset.open)?'Resume lab':'Open lab';const box=$('#reviews');box.hidden=!s.due;if(s.due){box.textContent=s.due+' spaced review'+(s.due===1?' is':'s are')+' due. ';const a=document.createElement('a');a.href='/dynamic';a.textContent='Open reviews';box.append(a);}}
+function stats(s){if(!s)return;for(const b of all('#concepts button'))b.textContent=s.lessons.some(row=>row[1]===b.dataset.open)?'Resume lab':'Open lab';const box=$('#reviews');box.hidden=!s.due;if(s.due){box.textContent=s.due+' spaced review'+(s.due===1?' is':'s are')+' due. ';const a=document.createElement('a');a.href='/dynamic';a.textContent='Open reviews';box.append(a);studioLinks(box);}}
 function menu(open){document.body.classList.toggle('open',open);$('#shade').hidden=!open;$('.menu').setAttribute('aria-expanded',String(open));if(!open&&document.activeElement?.closest('#side')&&matchMedia('(max-width:790px)').matches)$('.menu').focus();}
-function nav(){let key='/'+(pathOnly().split('/')[1]||'');if(key==='/quiz')key='/practice';let name='Learning studio';for(const a of all('.navlink')){const current=a.pathname===(pathOnly()==='/coach/opportunities'?pathOnly():key);a.classList.toggle('current',current);if(current){a.setAttribute('aria-current','page');name=a.textContent;}else a.removeAttribute('aria-current');}$('#crumb').textContent=name;}
+function nav(){let key='/'+(pathOnly().split('/')[1]||'');if(key==='/quiz')key='/practice';let name='Learning studio';for(const a of all('.navlink')){const current=(a.dataset.route||a.pathname)===(pathOnly()==='/coach/opportunities'?pathOnly():key);a.classList.toggle('current',current);if(current){a.setAttribute('aria-current','page');name=a.textContent;}else a.removeAttribute('aria-current');}$('#crumb').textContent=name;}
 const statusLabel=$('#status'),activity=$('#activity');
 function activityMode(on){$('#home').hidden=on;activity.hidden=!on;}
 function problem(e){activityMode(true);const box=document.createElement('div');box.className='panel';const h=document.createElement('h2');h.textContent='Workspace needs attention';const p=document.createElement('p');p.textContent=e.message;const b=document.createElement('button');b.textContent='Reload workspace';b.onclick=()=>location.reload();box.append(h,p,b);activity.prepend(box);statusLabel.textContent=browserStorage?'Check device storage or network':'Check cloud connection';}
 function decorate(){
+ studioLinks(activity);
  fillNotebookDraft();
  for(const v of all('#activity video[src^="/rescue/video/"]'))v.src=v.getAttribute('src').replace('/rescue/video/',browserStorage?'learning-studio/web/videos/':'/videos/');
  for(const l of all('#activity label:not([for])')){const n=l.nextElementSibling;if(n?.matches('input,select,textarea')){if(!n.id)n.id='field-'+(++serial);l.htmlFor=n.id;}}
@@ -174,7 +187,13 @@ function fillNotebookDraft() {
 document.addEventListener('click',e=>{
  const m=e.target.closest('[data-menu]');if(m){menu(m.dataset.menu==='open');return;}if(e.target.id==='shade'){menu(false);return;}
  const b=e.target.closest('[data-open]');if(b){if(!posting)route('/studio/open','POST',new URLSearchParams({slug:b.dataset.open}).toString());return;}
- const a=e.target.closest('a[href]');if(!a||a.hasAttribute('data-exit')||a.target||a.origin!==location.origin||a.hash||a.pathname.startsWith('/sign')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(!posting)route(a.pathname+a.search);
+ const a=e.target.closest('a[href]');
+ if (!a || a.hasAttribute('data-exit') || a.target || a.origin!==location.origin ||
+     e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.pathname.startsWith('/sign')) return;
+ if (a.classList.contains('skip')) { e.preventDefault(); $('#main').focus(); return; }
+ if (a.hash && !a.dataset.route) return;
+ e.preventDefault();
+ if(!posting) route(a.dataset.route || a.pathname+a.search);
 });
 document.addEventListener('submit',async e=>{
  if(!activity.contains(e.target))return;e.preventDefault();if(posting)return;
@@ -182,6 +201,7 @@ document.addEventListener('submit',async e=>{
  if(u.pathname==='/backup'&&method==='POST'){try{const r=await rpc({command:'backup'});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/vnd.sqlite3'}));a.download='humanova.db';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);}catch(err){problem(err);}return;}
  if(method==='GET'){u.search=fields.toString();route(u.pathname+u.search);}else route(u.pathname+u.search,method,fields.toString());
 });
+studioLinks(document);
 addEventListener('popstate',()=>route(currentRoute(),'GET','','none'));
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);});
 route(currentRoute(),'GET','','none');

@@ -107,11 +107,34 @@ export function fileAnswer(file, question) {
   return response('I read '+file.name+' ('+file.text.trim().split(/\s+/).length+' words). '+(matches.length ? 'These passages look relevant.' : 'Here’s the opening extract.')+'\n\n'+lines.map(x=>x.sentence.slice(0,420)).join('\n\n'));
 }
 
-export function guide(input, state, context, tools, hasModel) {
+// Direct recall should quote the conversation instead of sampling a fresh model reply.
+function recall(q, messages) {
+  const request = q.replace(/^(?:can you |could you |please )/, '');
+  const ownWords = /^(?:what did i (?:just )?(?:ask|say|tell you)|repeat my (?:last |previous )?(?:message|question))/.test(request);
+  const repeat = /^(?:repeat (?:that|your (?:last |previous )?(?:answer|message|suggestion|reply))|say that again|what did you (?:just )?(?:say|suggest|recommend|call|answer)|what (?:was|is) your (?:last|previous) (?:answer|suggestion|response|reply))/.test(request);
+  const reference = request.match(/^what (?:was|is) (?:that |the )?(.{1,65}?) (?:that )?you (?:just )?(?:suggested|recommended|mentioned|gave me|called it)\b/);
+  if (!ownWords && !repeat && !reference) return null;
+  const role = ownWords ? 'user' : 'assistant';
+  const previous = messages.findLast(item=>item.role===role);
+  if (!previous) return response('This is the beginning of our conversation. You can reopen an earlier one in chat history.', ['history']);
+  if (reference) {
+    const terms = reference[1].split(/\s+/).filter(term=>term.length>2);
+    for (let i=messages.length-1; i>0; i--) {
+      if (messages[i].role !== 'assistant') continue;
+      const exchange=(messages[i-1].text+' '+messages[i].text).toLowerCase();
+      if (terms.some(term=>exchange.includes(term))) return response(messages[i].text);
+    }
+  }
+  return response(previous.text);
+}
+
+export function guide(input, state, context, tools, hasModel, previous=[]) {
   const raw=input.replace(/^(?:hey\s+|ok\s+)?nova\b[,\s]*/i,'').trim();
   const q=raw.toLowerCase().replace(/[.!?]+$/,'').trim();
   const name=state.name ? ', '+state.name : '';
   const tasks=state.tasks.filter(task=>!task.done).map(task=>task.text);
+  const recalled=recall(q,previous);
+  if (recalled) return recalled;
   const arithmetic=calculation(q);
   if (arithmetic) return response(arithmetic);
   if (/^(?:stop|cancel|pause|resume|restart)\s+(?:my |the )?(?:focus )?timer$/.test(q)) {
@@ -198,6 +221,9 @@ export function guide(input, state, context, tools, hasModel) {
   }
   if (/^(?:brainstorm(?: ideas)?|give me ideas|help me brainstorm)$/.test(q)) {
     return response('What are we dreaming up? Give me a topic, a problem, or even a rough idea.',['project','writing'],{waiting:'ideas'});
+  }
+  if (context?.waiting && /^(never mind|cancel|stop|skip|nothing|forget it|no thanks|not now)$/.test(q)) {
+    return response('Of course. We can leave that for later.');
   }
   if (context?.waiting==='plan') {
     const entries=raw.split(/[,;\n]+|\s+and\s+/i).map(t=>t.trim()).filter(Boolean).slice(0,12);
