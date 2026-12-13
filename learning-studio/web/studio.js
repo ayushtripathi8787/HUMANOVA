@@ -1,3 +1,9 @@
+const browserStorage = document.documentElement.dataset.storage === 'browser';
+const currentRoute = () => browserStorage ? location.hash.slice(1) || '/' : location.pathname + location.search;
+const pathOnly = () => currentRoute().split('?')[0];
+function pushRoute(url) {
+  if (url !== currentRoute()) history.pushState({}, '', browserStorage ? '#' + url : url);
+}
 const icons={
  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  orbit:'M3 15c-3-4 12-15 17-12s-7 17-15 17c-8-1-1-14 10-13 8 0 7 10-1 11-5 1-12-7-10-12',
@@ -23,18 +29,18 @@ const topics=[['digital-logic','Digital logic','AND and NAND gate behavior','Dig
 $('#concepts').innerHTML=topics.map(([s,t,d,c,i,color])=>'<div class="concept-row"><span class="tile '+color+'">'+icon(i)+'</span><div class="concept-copy"><strong>'+t+'</strong><small>'+d+'</small></div><span class="category">'+c+'</span><button data-open="'+s+'" aria-label="Open '+t+' lab">Open lab</button></div>').join('');
 let worker,serial=0,visit=0,posting=false;const pending=new Map();
 function rpc(data){
- if(!worker){worker=new Worker('/engine.js');worker.onmessage=({data:r})=>{const cb=pending.get(r.id);if(!cb)return;pending.delete(r.id);r.error?cb.reject(Error(r.error)):cb.resolve(r);};worker.onerror=()=>{for(const cb of pending.values())cb.reject(Error('The learning engine could not load. Reload this page to try again.'));pending.clear();worker.terminate();worker=null;};}
+ if(!worker){worker=new Worker(browserStorage ? 'studio-worker.js' : '/engine.js');worker.onmessage=({data:r})=>{const cb=pending.get(r.id);if(!cb)return;pending.delete(r.id);r.error?cb.reject(Error(r.error)):cb.resolve(r);};worker.onerror=()=>{for(const cb of pending.values())cb.reject(Error('The learning engine could not load. Reload this page to try again.'));pending.clear();worker.terminate();worker=null;};}
  return new Promise((resolve,reject)=>{const id=++serial;pending.set(id,{resolve,reject});worker.postMessage({...data,id});});
 }
 function stats(s){if(!s)return;for(const b of all('#concepts button'))b.textContent=s.lessons.some(row=>row[1]===b.dataset.open)?'Resume lab':'Open lab';const box=$('#reviews');box.hidden=!s.due;if(s.due){box.textContent=s.due+' spaced review'+(s.due===1?' is':'s are')+' due. ';const a=document.createElement('a');a.href='/dynamic';a.textContent='Open reviews';box.append(a);}}
 function menu(open){document.body.classList.toggle('open',open);$('#shade').hidden=!open;$('.menu').setAttribute('aria-expanded',String(open));if(!open&&document.activeElement?.closest('#side')&&matchMedia('(max-width:790px)').matches)$('.menu').focus();}
-function nav(){let key='/'+(location.pathname.split('/')[1]||'');if(key==='/quiz')key='/practice';let name='Learning studio';for(const a of all('.navlink')){const current=a.pathname===(location.pathname==='/coach/opportunities'?location.pathname:key);a.classList.toggle('current',current);if(current){a.setAttribute('aria-current','page');name=a.textContent;}else a.removeAttribute('aria-current');}$('#crumb').textContent=name;}
+function nav(){let key='/'+(pathOnly().split('/')[1]||'');if(key==='/quiz')key='/practice';let name='Learning studio';for(const a of all('.navlink')){const current=a.pathname===(pathOnly()==='/coach/opportunities'?pathOnly():key);a.classList.toggle('current',current);if(current){a.setAttribute('aria-current','page');name=a.textContent;}else a.removeAttribute('aria-current');}$('#crumb').textContent=name;}
 const statusLabel=$('#status'),activity=$('#activity');
 function activityMode(on){$('#home').hidden=on;activity.hidden=!on;}
-function problem(e){activityMode(true);const box=document.createElement('div');box.className='panel';const h=document.createElement('h2');h.textContent='Workspace needs attention';const p=document.createElement('p');p.textContent=e.message;const b=document.createElement('button');b.textContent='Reload workspace';b.onclick=()=>location.reload();box.append(h,p,b);activity.prepend(box);statusLabel.textContent='Check cloud connection';}
+function problem(e){activityMode(true);const box=document.createElement('div');box.className='panel';const h=document.createElement('h2');h.textContent='Workspace needs attention';const p=document.createElement('p');p.textContent=e.message;const b=document.createElement('button');b.textContent='Reload workspace';b.onclick=()=>location.reload();box.append(h,p,b);activity.prepend(box);statusLabel.textContent=browserStorage?'Check device storage or network':'Check cloud connection';}
 function decorate(){
  fillNotebookDraft();
- for(const v of all('#activity video[src^="/rescue/video/"]'))v.src=v.getAttribute('src').replace('/rescue/video/','/videos/');
+ for(const v of all('#activity video[src^="/rescue/video/"]'))v.src=v.getAttribute('src').replace('/rescue/video/',browserStorage?'learning-studio/web/videos/':'/videos/');
  for(const l of all('#activity label:not([for])')){const n=l.nextElementSibling;if(n?.matches('input,select,textarea')){if(!n.id)n.id='field-'+(++serial);l.htmlFor=n.id;}}
  for(const name of ['provider','consent','lookup']){const e=activity.querySelector('input[name='+name+']');if(e)e.disabled=true;}
  const topic=activity.querySelector('input[list="dynamic-topics"]');if(topic){
@@ -44,14 +50,14 @@ function decorate(){
 async function route(url,method='GET',body='',historyMode='push'){
  const ticket=++visit,mutate=method==='POST';menu(false);
  try{
-  if(!mutate){if(historyMode==='push'&&location.pathname+location.search!==url)history.pushState({},'',url);nav();if(url==='/'){activityMode(false);document.title='Learning studio · HUMANOVA';window.scrollTo(0,0);return;}activityMode(true);activity.innerHTML='<p class="loading" role="status">Opening your activity…</p>';}
+  if(!mutate){if(historyMode==='push')pushRoute(url);nav();if(url==='/'){activityMode(false);document.title='Learning studio · HUMANOVA';window.scrollTo(0,0);return;}activityMode(true);activity.innerHTML='<p class="loading" role="status">'+(browserStorage&&!worker?'Loading your learning engine… The first visit downloads about 14 MB.':'Opening your activity…')+'</p>';}
   else{posting=true;activity.setAttribute('aria-busy','true');statusLabel.textContent='Saving activity…';}
   const r=await rpc({command:'route',method,url,body});if(ticket!==visit)return;
-  stats(r.summary);statusLabel.textContent=mutate&&r.view.status<400?'Saved to cloud':'Cloud connected';
+  stats(r.summary);statusLabel.textContent=browserStorage?'Saved on this device':mutate&&r.view.status<400?'Saved to cloud':'Cloud connected';
   if(r.view.status===303){posting=false;return await route(r.view.location);}
   if(mutate&&r.view.status<400){
    const f=new URLSearchParams(body);const canonical=url==='/quiz'?'/results':['/dynamic/sim','/dynamic/check'].includes(url)?'/dynamic/view?id='+encodeURIComponent(f.get('id')):url.startsWith('/rescue/')?'/rescue?topic='+encodeURIComponent(f.get('topic')||''):null;
-   if(canonical&&canonical!==location.pathname+location.search)history.pushState({},'',canonical);
+   if(canonical)pushRoute(canonical);
   }
   activityMode(true);nav();activity.innerHTML=r.view.html||'<p>Activity complete.</p>';document.title=(r.view.title||'Learning studio')+' · HUMANOVA';decorate();window.scrollTo(0,0);$('#main').focus({preventScroll:true});
  }catch(e){if(ticket===visit){if(!mutate)activity.replaceChildren();problem(e);}}
@@ -157,7 +163,7 @@ $('#open-notebook').addEventListener('click', () => {
 });
 
 function fillNotebookDraft() {
-  if (!notebookDraft || location.pathname !== '/memory') return;
+  if (!notebookDraft || pathOnly() !== '/memory') return;
   const form = activity.querySelector('form[action="/memory/add"]');
   if (!form) return;
   form.elements.topic.value = notebookDraft.topic;
@@ -168,15 +174,15 @@ function fillNotebookDraft() {
 document.addEventListener('click',e=>{
  const m=e.target.closest('[data-menu]');if(m){menu(m.dataset.menu==='open');return;}if(e.target.id==='shade'){menu(false);return;}
  const b=e.target.closest('[data-open]');if(b){if(!posting)route('/studio/open','POST',new URLSearchParams({slug:b.dataset.open}).toString());return;}
- const a=e.target.closest('a[href]');if(!a||a.target||a.origin!==location.origin||a.hash||a.pathname.startsWith('/sign')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(!posting)route(a.pathname+a.search);
+ const a=e.target.closest('a[href]');if(!a||a.hasAttribute('data-exit')||a.target||a.origin!==location.origin||a.hash||a.pathname.startsWith('/sign')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(!posting)route(a.pathname+a.search);
 });
 document.addEventListener('submit',async e=>{
  if(!activity.contains(e.target))return;e.preventDefault();if(posting)return;
- const f=e.target,u=new URL(f.getAttribute('action')||location.href,location.href),method=f.method.toUpperCase(),fields=new URLSearchParams(new FormData(f));if(e.submitter?.name)fields.set(e.submitter.name,e.submitter.value);
+ const f=e.target,u=new URL(f.getAttribute('action')||currentRoute(),location.href),method=f.method.toUpperCase(),fields=new URLSearchParams(new FormData(f));if(e.submitter?.name)fields.set(e.submitter.name,e.submitter.value);
  if(u.pathname==='/backup'&&method==='POST'){try{const r=await rpc({command:'backup'});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/vnd.sqlite3'}));a.download='humanova.db';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);}catch(err){problem(err);}return;}
  if(method==='GET'){u.search=fields.toString();route(u.pathname+u.search);}else route(u.pathname+u.search,method,fields.toString());
 });
-addEventListener('popstate',()=>route(location.pathname+location.search,'GET','','none'));
+addEventListener('popstate',()=>route(currentRoute(),'GET','','none'));
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);});
-route(location.pathname+location.search,'GET','','none');
-if(location.pathname==='/')rpc({command:'summary'}).then(r=>{stats(r.summary);statusLabel.textContent='Cloud connected';}).catch(()=>{statusLabel.textContent='Cloud unavailable';});
+route(currentRoute(),'GET','','none');
+if(!browserStorage&&location.pathname==='/')rpc({command:'summary'}).then(r=>{stats(r.summary);statusLabel.textContent='Cloud connected';}).catch(()=>{statusLabel.textContent='Cloud unavailable';});

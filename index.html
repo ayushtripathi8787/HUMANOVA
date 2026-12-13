@@ -2,62 +2,70 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Build a personalized learning path and track your skill development with HUMANOVA.">
-  <title>HUMANOVA · Skill development</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#040813">
+  <meta name="description" content="Meet NOVA, your personal AI assistant for learning, planning and focus. Type or talk to NOVA and build your own learning path in HUMANOVA.">
+  <title>NOVA · HUMANOVA</title>
+  <link rel="icon" href="learning-studio/web/brand.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="nova.css">
+  <script type="module" src="nova.js"></script>
+  <script type="module" src="aura.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap navigation">
-      <a href="./" class="brand"><span aria-hidden="true">✳</span> HUMANOVA</a>
-      <nav aria-label="Main navigation"><a href="#assessment">Assessment</a><a href="#path">Learning path</a></nav>
+  <header>
+    <a class="wordmark" href="./" aria-label="HUMANOVA home"><img src="learning-studio/web/brand.svg" alt="">HUMANOVA</a>
+    <nav aria-label="Main">
+      <button id="home" aria-current="page"><i data-icon="spark"></i>Assistant</button>
+      <a href="studio.html"><i data-icon="book"></i>Learning Studio</a>
+      <button data-panel="space"><i data-icon="grid"></i>My Space</button>
+    </nav>
+    <div class="controls">
+      <button data-panel="history" title="Conversation history" aria-label="Conversation history"><i data-icon="history"></i></button>
+      <button id="sound" title="Turn on spoken replies" aria-label="Turn on spoken replies" aria-pressed="false"><i data-icon="muted"></i></button>
+      <button data-panel="settings" title="Settings" aria-label="Settings"><i data-icon="settings"></i></button>
     </div>
   </header>
-  <main class="wrap">
-    <section class="hero">
-      <div>
-        <p class="eyebrow">Personalized skill development</p>
-        <h1>Build skills with<br><em>purpose.</em></h1>
-        <p class="intro">Choose a goal, assess your current skills, and get a learning path that starts where you are.</p>
-        <a class="primary" href="#assessment">Start your assessment <span aria-hidden="true">↓</span></a>
-      </div>
-      <aside class="summary" aria-labelledby="progress-heading">
-        <p class="eyebrow">Your progress</p>
-        <h2 id="progress-heading">Learning path</h2>
-        <strong id="progress-percent">0%</strong>
-        <progress id="progress-bar" value="0" max="100" aria-label="Learning path completion"></progress>
-        <p id="progress-detail" aria-live="polite">Complete the assessment to create your path.</p>
-      </aside>
+  <main>
+    <div id="stage">
+      <div id="sky" aria-hidden="true"><canvas id="field"></canvas><canvas id="core"></canvas></div>
+      <div class="identity"><span class="line"></span><span id="nova-id">NOVA</span><span class="line"></span></div>
+      <h1 id="greeting">How can I help you today?</h1>
+    </div>
+    <section id="thread" aria-label="Conversation" hidden>
+      <div class="thread-head"><div><span class="orb-mini"></span><strong>NOVA</strong><span id="mode"></span></div><button class="chip" id="new"><i data-icon="new"></i>New chat</button></div>
+      <div id="messages" role="log" aria-live="polite"></div>
     </section>
-    <section class="workspace" aria-label="Learning workspace">
-      <section class="panel" id="assessment">
-        <h2>Skill assessment</h2>
-        <p>Pick a goal and rate your confidence in each skill.</p>
-        <form id="assessment-form">
-          <label for="goal">Learning goal</label>
-          <select id="goal" name="goal">
-            <option value="data">Data literacy</option>
-            <option value="communication">Workplace communication</option>
-            <option value="projects">Project planning</option>
-          </select>
-          <fieldset>
-            <legend>Current confidence</legend>
-            <div id="ratings"></div>
-          </fieldset>
-          <button type="submit" class="primary">Build my learning path <span aria-hidden="true">→</span></button>
-          <p id="storage-status" role="status"></p>
-        </form>
-        <noscript>Enable JavaScript to build your learning path and track progress.</noscript>
-      </section>
-      <section class="panel" id="path" aria-labelledby="path-heading">
-        <h2 id="path-heading" tabindex="-1">Your learning path</h2>
-        <p id="path-description">Your recommended exercises will appear here after the assessment.</p>
-        <ol id="lessons"></ol>
-      </section>
+    <section class="console" aria-label="Talk to NOVA">
+      <div id="timer" hidden><i data-icon="timer"></i><span id="timer-name"></span><time></time><button id="pause" aria-label="Pause timer"></button><button id="end" aria-label="Dismiss timer"><i data-icon="close"></i></button></div>
+      <div id="attachment" hidden><i data-icon="file"></i><span></span><button id="remove-file" aria-label="Remove file"><i data-icon="close"></i></button></div>
+      <form id="ask">
+        <button type="button" id="add" title="Attach a text file" aria-label="Attach a text file"><i data-icon="plus"></i></button>
+        <input type="file" id="file" accept=".txt,.md,.csv,.json,.log,text/plain" hidden>
+        <textarea id="prompt" aria-label="Message NOVA" placeholder="Ask NOVA anything..." rows="1" maxlength="4000" enterkeyhint="send" required></textarea>
+        <button type="button" id="mic" aria-label="Dictate a message" title="Dictate a message"><i data-icon="mic"></i></button>
+        <button id="send" type="button" aria-label="Start voice mode" title="Start voice mode"><i data-icon="wave"></i></button>
+      </form>
+      <div id="notice" role="status" hidden></div>
+      <div id="suggest">
+        <button class="chip" data-query="Plan my day"><i data-icon="calendar"></i>Plan my day</button>
+        <button class="chip" data-query="Teach me something"><i data-icon="bulb"></i>Teach me something</button>
+        <button class="chip" data-query="Brainstorm ideas"><i data-icon="spark"></i>Brainstorm ideas</button>
+        <button class="chip" data-query="Start a focus timer"><i data-icon="timer"></i>Focus timer</button>
+      </div>
     </section>
   </main>
-  <footer class="wrap">HUMANOVA <span>Progress is saved in this browser.</span></footer>
+  <footer>
+    <button id="status" data-panel="settings"><span class="status-light"></span><span id="state">NOVA ready</span></button>
+    <span id="footnote">Intelligence for Human Evolution</span>
+    <time id="clock"></time>
+  </footer>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="panel-top"><h2 id="panel-title"></h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <div id="content"></div>
+  </dialog>
+  <noscript>Enable JavaScript to use NOVA.</noscript>
 </body>
 </html>

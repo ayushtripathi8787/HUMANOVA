@@ -1,0 +1,37 @@
+<!doctype html><html lang="en" data-storage="browser"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#193127"><title>Learning studio · HUMANOVA</title><link rel="icon" href="learning-studio/web/brand.svg"><link rel="stylesheet" href="learning-studio/web/studio.css"><script src="learning-studio/web/studio.js" defer></script></head><body>
+<a class="skip" href="#main">Skip to workspace</a><div class="layout"><aside id="side"><a class="brand" data-exit href="./"><img src="learning-studio/web/brand.svg" alt="" width="43" height="43"><strong>HUMANOVA</strong></a><button class="close" aria-label="Close navigation" data-menu="close">×</button><nav id="nav" aria-label="Main navigation"></nav><div class="account"><span data-icon="shield"></span><div><strong>NOVA assistant</strong><small>Return to chat</small></div><a data-exit href="./" target="_top" data-icon="logout" aria-label="Return to NOVA" title="Return to NOVA"></a></div></aside><div id="shade" hidden></div>
+<div class="column"><header><button class="menu" data-menu="open" aria-label="Open navigation" aria-expanded="false" data-icon="menu"></button><div class="crumb"><span data-icon="panel"></span> Workspace <i>/</i><b id="crumb">Overview</b></div><div class="sync"><span data-icon="cloud"></span><span id="status" role="status">This device</span></div></header>
+<main id="main" tabindex="-1"><section id="home" aria-labelledby="welcome-title">
+<section class="welcome-cover">
+  <img class="welcome-art" src="learning-studio/web/curiosity-book.webp" width="1200" height="800" alt="" fetchpriority="high">
+  <div class="welcome-copy">
+    <p class="cover-label">Human Development Operating System</p>
+    <h1 id="welcome-title">What are you<br><em>curious</em> about?</h1>
+    <p class="cover-description">Pick a question from the deck, or bring one you’ve always wanted to explore.</p>
+    <div class="cover-actions">
+      <button type="button" class="draw" id="draw-question">Draw a question</button>
+      <button type="button" class="own" id="ask-question">Ask my own</button>
+    </div>
+  </div>
+</section>
+<p style="margin:20px 0"><a data-exit href="./">Talk to NOVA</a> &nbsp; · &nbsp; <a data-exit href="assessment.html">Skill assessment</a></p><div id="reviews" hidden></div>
+<div class="sectionhead"><h2>Choose a starting point</h2></div>
+<div class="tools welcome-tools">
+  <a href="/quests"><span class="tile purple" data-icon="book"></span><h3>Bring a course</h3><p>Turn a lesson you’re taking into a practice quest.</p></a>
+  <a href="/pathways"><span class="tile mint" data-icon="path"></span><h3>Plan a learning goal</h3><p>Map the skills you want to build into the time you have.</p></a>
+  <a href="/cognition"><span class="tile amber" data-icon="brain"></span><h3>Explore how I think</h3><p>Try short reasoning exercises and reflect on your approach.</p></a>
+</div>
+<details class="lab-library"><summary><span><strong>Concept library</strong><small>Five hands-on electronics labs</small></span></summary><div id="concepts"></div></details>
+<dialog id="question-deck" aria-labelledby="question-title">
+  <form method="dialog" class="dialog-close"><button aria-label="Close question">×</button></form>
+  <div class="question-card">
+    <p id="question-field" class="deck-label"></p>
+    <h2 id="question-title" tabindex="-1"></h2>
+    <p id="question-guide"></p>
+    <details id="question-hint"><summary>Give me a starting point</summary><p></p></details>
+    <label id="response-label" for="question-response"></label>
+    <textarea id="question-response" rows="4" maxlength="8000"></textarea>
+    <div class="question-actions"><button type="button" class="draw" id="open-notebook">Continue in my notebook</button><button type="button" class="next-question" id="next-question">Draw another</button></div>
+  </div>
+</dialog>
+</section><section id="activity" hidden></section></main><footer><span>HUMANOVA — Intelligence for Human Evolution.</span></footer></div></div></body></html>

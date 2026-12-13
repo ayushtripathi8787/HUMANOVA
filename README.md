@@ -4,15 +4,20 @@
 
 **HUMANOVA — Intelligence for Human Evolution.**
 
-HUMANOVA is a **Human Development Operating System**. Learners can explore a question, work toward a career goal, practice independently, and review evidence of their progress. **NOVA** is the personal AI assistant in the v1.3 server edition. Its local guide works without an API key. A configured model enables opt-in conversational AI.
+HUMANOVA is a **Human Development Operating System**. Learners can explore a question, work toward a career goal, practice independently, and review evidence of their progress. **NOVA** is the conversational assistant on the public website.
 
-## Homepage
+[Open HUMANOVA](https://ayushtripathi8787.github.io/HUMANOVA/) · [Learning Studio](https://ayushtripathi8787.github.io/HUMANOVA/studio.html) · [Skill assessment](https://ayushtripathi8787.github.io/HUMANOVA/assessment.html)
 
-HUMANOVA is a personalized learning and skill development site. Choose a goal, rate your confidence, and get practical exercises ordered by skill gap. Track completion across three goals in the same browser.
+## Talk to NOVA
 
-Open `index.html` to run locally. The site uses HTML, CSS, and JavaScript and requires no build step. Assessment results and completion are stored in browser local storage.
+Try “Plan my day”, “Set a 10 minute timer” or “Remember that I’m learning French”. Use the microphone to dictate, or the waveform for a spoken conversation. Voice availability depends on the browser and installed voices. Speech recognition may use a browser service. Timers run while the site is open.
 
-The production site is served from the root of `main` using GitHub Pages.
+The local guide handles tasks, notes, quick lessons, calculations and focus sessions. For open-ended conversation, NOVA uses an available browser language model or offers two choices in Settings.
+
+- **Enable device AI** downloads Qwen2.5 0.5B Instruct from Hugging Face and runs it in a browser worker through Transformers.js. Allow about 530 MB for the initial download. Speed and accuracy vary by device and question.
+- **Connect cloud AI** uses your own Puter account. Usage can consume credits. Model requests include up to seven recent chat messages. File searches run locally, and matching passages can appear in the chat. A Wikipedia lookup sends the selected topic to Wikipedia.
+
+Chats, tasks, notes, assessment progress and the studio database are local to the browser. Use the studio Backup tool to download its database. The GitHub Pages build runs from the root of main. For local development serve the repository with `python -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://localhost:8000/).
 
 ## Start here
 
